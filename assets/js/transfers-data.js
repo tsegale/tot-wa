@@ -25,7 +25,11 @@ const TRANSFER_DATA = {
     'Windhoek Central', 'Windhoek Country Club', 'Windhoek East', 'Windhoek North',
     'Windhoek South', 'Windhoek West',
   ],
+  // EasyOTA's single Windhoek location. Takes the suburb fare and leads the
+  // suggestions, but is not one of the Terms suburbs above.
+  windhoekCity: 'Windhoek',
   suburbAliases: {
+    'Windhoek City': 'Windhoek',
     Okuyarangava: 'Okuryangava',
     'Southern Industrial Area': 'Southern Industrial',
   },

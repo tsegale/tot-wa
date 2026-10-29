@@ -6,7 +6,7 @@
   const { TotWa } = window;
   if (typeof TRANSFER_DATA === 'undefined') return;
 
-  const suburbs = TRANSFER_DATA.windhoekSuburbs;
+  const suburbs = [TRANSFER_DATA.windhoekCity, ...TRANSFER_DATA.windhoekSuburbs].filter(Boolean);
   const aliases = TRANSFER_DATA.suburbAliases || {};
   const bookableAreas = TRANSFER_DATA.bookableAreas || [];
   const AIRPORT_RE = /airport|hkia|hosea kutako/i;

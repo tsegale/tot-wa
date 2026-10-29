@@ -327,6 +327,36 @@ test.describe('transfer fare line', () => {
     await input.fill('Rehoboth');
     await expect(fare).toContainText("Outside Windhoek suburbs, this is an outbound transfer. We'll quote it for you.");
   });
+
+  // EasyOTA has one Windhoek location, so the city name itself is a drop-off.
+  for (const value of ['windhoek', 'Windhoek ', 'WINDHOEK', 'Windhoek city']) {
+    test(`"${value}" gives the Windhoek fare line`, async ({ page }) => {
+      await isolate(page);
+      await page.goto('/airport-transfers.html');
+      const input = page.locator('#at-to');
+      await input.fill(value);
+      await input.blur();
+      const fare = page.locator('#at-to-fare');
+      await expect(fare).toContainText('Windhoek airport transfer.');
+      await expect(fare).not.toContainText('outbound');
+    });
+  }
+
+  test('"Okahandja" still gives the outbound line', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/airport-transfers.html');
+    const input = page.locator('#at-to');
+    await input.fill('Okahandja');
+    await input.blur();
+    await expect(page.locator('#at-to-fare')).toContainText('this is an outbound transfer');
+  });
+
+  test('Windhoek is the first suggestion', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/airport-transfers.html');
+    await page.locator('#at-to').pressSequentially('wind');
+    await expect(page.locator('#at-to-list [role="option"]').first()).toHaveText('Windhoek');
+  });
 });
 
 test.describe('drop-off suggestions', () => {
