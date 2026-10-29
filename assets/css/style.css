@@ -482,7 +482,7 @@ section{padding:var(--section-pad) max(var(--gutter), calc((100% - var(--max)) /
 /* combobox (drop-off suburb typeahead) */
 .combo-list{
   position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:30; min-width:220px;
-  max-height:264px; overflow-y:auto; background:var(--card); border:1px solid var(--line);
+  max-height:264px; overflow-y:auto; color:var(--ink-900); background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-input); box-shadow:var(--e2); padding:0.25rem;
 }
 .combo-field{position:relative;}
@@ -511,8 +511,9 @@ section{padding:var(--section-pad) max(var(--gutter), calc((100% - var(--max)) /
 .tab-btn:hover{color:var(--ink-900);}
 .tab-btn.active{background:var(--card); color:var(--ink-900); box-shadow:var(--e1);}
 
+/* color resets the hero's --on-dark: the home ticket sits inside .hero */
 .ticket{
-  background:var(--card); border-radius:var(--r-card); box-shadow:var(--e2);
+  color:var(--ink-900); background:var(--card); border-radius:var(--r-card); box-shadow:var(--e2);
   padding:clamp(1rem, 2.5vw, 1.5rem); border:1px solid var(--line);
 }
 .ticket-head{display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;}

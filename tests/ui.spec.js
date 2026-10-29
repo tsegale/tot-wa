@@ -329,6 +329,48 @@ test.describe('transfer fare line', () => {
   });
 });
 
+test.describe('drop-off suggestions', () => {
+  // The home ticket sits inside the dark hero, so the list must not inherit
+  // the hero's light text colour.
+  for (const [file, id] of [['index.html', 'tf-to'], ['airport-transfers.html', 'at-to']]) {
+    test(`${file}: open suggestions pass axe and keep 4.5:1 option contrast`, async ({ page }) => {
+      await isolate(page);
+      await page.goto(`/${file}`);
+      await page.locator(`#${id}`).pressSequentially('wind');
+      const list = page.locator(`#${id}-list`);
+      await expect(list).toBeVisible();
+
+      const results = await new AxeBuilder({ page }).include(`#${id}-list`).analyze();
+      const serious = results.violations.filter((v) => ['serious', 'critical'].includes(v.impact));
+      expect(serious.map((v) => v.id)).toEqual([]);
+
+      const ratios = await list.evaluate((ul) => {
+        const parse = (c) => {
+          const [r, g, b, a = 1] = c.match(/rgba?\(([^)]+)\)/)[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+          return { r, g, b, a };
+        };
+        const lum = ({ r, g, b }) => {
+          const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const background = (el) => {
+          for (let n = el; n; n = n.parentElement) {
+            const bg = parse(getComputedStyle(n).backgroundColor);
+            if (bg.a > 0) return bg;
+          }
+          return { r: 255, g: 255, b: 255, a: 1 };
+        };
+        return [...ul.querySelectorAll('[role="option"]')].map((li) => {
+          const [l1, l2] = [lum(parse(getComputedStyle(li).color)), lum(background(li))].sort((a, b) => b - a);
+          return { text: li.textContent, ratio: (l1 + 0.05) / (l2 + 0.05) };
+        });
+      });
+      expect(ratios.length).toBeGreaterThan(0);
+      for (const { text, ratio } of ratios) expect(ratio, `"${text}"`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 test.describe('tour route maps', () => {
   const TOUR_PAGES = PAGES.filter((f) => f.startsWith('tour-'));
   for (const file of TOUR_PAGES) {
