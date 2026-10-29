@@ -315,9 +315,11 @@ test.describe('transfer fare line', () => {
     const fare = page.locator('#at-to-fare');
 
     await input.fill('Klein Windhoek');
+    await input.blur();
     await expect(fare).toContainText('Windhoek airport transfer.');
 
     await input.fill('dordabis');
+    await input.blur();
     await expect(fare).toContainText('Dordabis airport transfer.');
     await expect(fare).not.toContainText('outbound');
 
@@ -356,6 +358,31 @@ test.describe('transfer fare line', () => {
     await page.goto('/airport-transfers.html');
     await page.locator('#at-to').pressSequentially('wind');
     await expect(page.locator('#at-to-list [role="option"]').first()).toHaveText('Windhoek');
+  });
+
+  test('a partial entry with suggestions shows no fare line', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/airport-transfers.html');
+    await page.locator('#at-to').pressSequentially('wind');
+    await expect(page.locator('#at-to-list')).toBeVisible();
+    await expect(page.locator('#at-to-fare')).toBeHidden();
+  });
+
+  test('choosing a suggestion gives its fare line', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/airport-transfers.html');
+    await page.locator('#at-to').pressSequentially('wind');
+    await page.locator('#at-to-list [role="option"]', { hasText: 'Windhoek West' }).click();
+    await expect(page.locator('#at-to-fare')).toContainText('Windhoek airport transfer.');
+  });
+
+  test('blurring on "Okahandja" shows the outbound line', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/airport-transfers.html');
+    const input = page.locator('#at-to');
+    await input.pressSequentially('Okahandja');
+    await input.blur();
+    await expect(page.locator('#at-to-fare')).toContainText('this is an outbound transfer');
   });
 });
 

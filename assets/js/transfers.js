@@ -116,6 +116,12 @@
       fare.hidden = !html;
     };
 
+    // A partial entry that still has suggestions is not judged yet.
+    const clearFare = () => {
+      fare.innerHTML = '';
+      fare.hidden = true;
+    };
+
     const close = () => {
       list.hidden = true;
       input.setAttribute('aria-expanded', 'false');
@@ -158,7 +164,11 @@
       active = -1;
     };
 
-    input.addEventListener('input', () => { open(); updateFare(); });
+    input.addEventListener('input', () => {
+      open();
+      if (options.length) clearFare();
+      else updateFare();
+    });
     input.addEventListener('keydown', (e) => {
       const isOpen = !list.hidden;
       if (e.key === 'ArrowDown') {
