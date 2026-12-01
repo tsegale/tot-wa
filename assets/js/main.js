@@ -413,6 +413,7 @@ const CONTACT_ENDPOINT = (typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.cont
     // No-JS submissions are redirected back here by the server.
     if (params.get('sent') === '1') setNote("Message sent. We'll get back to you within one business day.", 'success');
     if (params.get('error') === '1') setNote("Couldn't send your message. Please try again, or email info@tot-wa.com directly.", 'error');
+    if (params.get('limited') === '1') setNote('Too many messages. Please try again later, or email info@tot-wa.com.', 'error');
 
     contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();

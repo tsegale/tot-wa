@@ -28,8 +28,9 @@ assets/fonts/                 self-hosted Abel Pro web fonts
 scripts/                      build scripts (Node)
 tests/ui.spec.js              Playwright + axe UI checks
 tests/easyota-direct.spec.js  online transfer search against a mocked EasyOTA API
+tests/server.spec.js          server.js: contact rate limit and /healthz
 assets/vendor/easyota/        retired EasyOTA widget, kept for reference only (not loaded)
-server.js                     Express server: pages, assets/, sitemap, POST /api/contact
+server.js                     Express server: pages, assets/, sitemap, POST /api/contact, /healthz
 CONTENT-TODO.md               content still needed from the client
 ```
 
@@ -166,3 +167,9 @@ for airport to airport and same place, the handoff on a 500, a missing `id` or a
 failure, the sessionStorage cache, single submission on double click, and both gates
 (no request to `book.tot-wa.com` on a production host while `productionEnabled` is
 false, none at all with `onlineBooking` off).
+
+`tests/server.spec.js` starts `server.js` on port 4174 with placeholder Resend settings
+(they override `.env`, so tests never send email) and checks `GET /healthz` and the
+contact rate limit: the 6th post from one address within 15 minutes gets 429 with the
+JSON error, or, without JavaScript, a redirect to the contact page's "Too many
+messages" note.

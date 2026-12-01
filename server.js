@@ -4,6 +4,7 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const { rateLimit } = require('express-rate-limit');
 const { Resend } = require('resend');
 
 const PORT = process.env.PORT || 3000;
@@ -91,7 +92,34 @@ function validateContactPayload(body) {
   return { errors, values: { name, email, phone, message, service, date, pax, route } };
 }
 
+// JS clients get JSON; a no-JS form post expects a page, so it is sent back
+// to the contact page, which reads the outcome (sent, error or limited) from
+// the query string.
+function reply(req, res, status, payload, outcome) {
+  if (req.is('application/x-www-form-urlencoded')) {
+    return res.redirect(303, `${SITE_ORIGIN}/contact.html?${outcome}=1#inquiry`);
+  }
+  return res.status(status).json(payload);
+}
+
+// 5 contact posts per IP per 15 minutes, with the standard RateLimit
+// headers. Every post counts, including rejected and honeypot ones.
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res, next, options) => reply(req, res, options.statusCode, {
+    ok: false,
+    error: 'Too many messages. Please try again later, or email info@tot-wa.com.',
+  }, 'limited'),
+});
+
 const app = express();
+
+// cPanel's Apache / Passenger proxy sits in front of this app: req.ip comes
+// from the one X-Forwarded-For hop it adds.
+app.set('trust proxy', 1);
 
 // Only the listed origins get CORS headers; any other cross-origin call is
 // refused by the browser.
@@ -109,7 +137,7 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
 // The inquiry form posts urlencoded when JavaScript is unavailable.
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 // The site lives at the repo root (so GitHub Pages can serve it), but only
@@ -117,6 +145,11 @@ app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 // package.json, .env, node_modules etc. stay off-limits, which is why this
 // is not a plain express.static on __dirname.
 const PAGES = new Set(fs.readdirSync(__dirname).filter((file) => file.endsWith('.html')));
+
+// Uptime monitoring.
+app.get('/healthz', (req, res) => {
+  res.type('text/plain').send('ok');
+});
 
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
@@ -137,32 +170,26 @@ app.get('/{:page}', (req, res, next) => {
   });
 });
 
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', contactLimiter, async (req, res) => {
   const body = req.body || {};
-  // A no-JS form post expects a page, not JSON: send it back to the contact
-  // page, which reads the outcome from the query string.
-  const isFormPost = Boolean(req.is('application/x-www-form-urlencoded'));
-  const reply = (status, payload) => {
-    if (isFormPost) return res.redirect(303, `${SITE_ORIGIN}/contact.html?${payload.ok ? 'sent' : 'error'}=1#inquiry`);
-    return res.status(status).json(payload);
-  };
+  const respond = (status, payload) => reply(req, res, status, payload, payload.ok ? 'sent' : 'error');
 
   // Honeypot: a hidden field real visitors never see or fill. Bots that
   // auto-fill every input on the form will fill it, so a non-empty value
   // means spam. Respond as if it succeeded, so the bot has no signal to
   // adapt to, but don't actually send anything.
   if (typeof body.website === 'string' && body.website.trim() !== '') {
-    return reply(200, { ok: true });
+    return respond(200, { ok: true });
   }
 
   const { errors, values } = validateContactPayload(body);
   if (errors.length) {
-    return reply(400, { ok: false, error: errors[0], errors });
+    return respond(400, { ok: false, error: errors[0], errors });
   }
 
   if (!resend || !CONTACT_FROM_EMAIL) {
     console.error('[contact] Submission received but Resend is not configured (missing RESEND_API_KEY or CONTACT_FROM_EMAIL).');
-    return reply(500, {
+    return respond(500, {
       ok: false,
       error: "The contact form isn't set up yet. Please email info@tot-wa.com directly.",
     });
@@ -204,7 +231,7 @@ app.post('/api/contact', async (req, res) => {
     if (error) throw new Error(error.message || 'Resend rejected the message.');
   } catch (err) {
     console.error('[contact] Failed to send notification email:', err);
-    return reply(502, {
+    return respond(502, {
       ok: false,
       error: "Couldn't send your message right now. Please try again, or email info@tot-wa.com directly.",
     });
@@ -224,7 +251,7 @@ app.post('/api/contact', async (req, res) => {
     console.warn('[contact] Notification sent, but confirmation email failed:', err);
   }
 
-  return reply(200, { ok: true });
+  return respond(200, { ok: true });
 });
 
 app.listen(PORT, () => {

@@ -75,6 +75,14 @@ settings.
 Without `RESEND_API_KEY` or `CONTACT_FROM_EMAIL` the server starts, logs a warning,
 and the contact form answers with an error asking guests to email info@tot-wa.com.
 
+**Built in, nothing to set.** `POST /api/contact` allows 5 posts per IP per 15 minutes;
+the 6th gets "Too many messages. Please try again later, or email info@tot-wa.com."
+(429 for JavaScript clients, the same note on `contact.html` without JavaScript). The
+server trusts exactly one proxy hop (`trust proxy` 1) to read the visitor's IP from
+`X-Forwarded-For`, which matches cPanel's Apache / Passenger. If you put another proxy
+or CDN (e.g. Cloudflare) in front, raise that number in `server.js`, or every visitor
+shares the CDN's IP and one rate-limit bucket. JSON and form bodies are capped at 20 kB.
+
 **Resend domain records.** At GoDaddy, add only the records Resend lists for
 tot-wa.com: the `send.` subdomain records (its MX and SPF TXT) and the DKIM TXT
 record. Never edit or merge the root SPF record (`@` TXT `v=spf1 ...`): it belongs to
@@ -101,6 +109,8 @@ Lower the TTL on `@` and `www` a day before the switch if you want a fast rollba
 On `https://tot-wa.com`, in a private window:
 
 - [ ] Every page loads over HTTPS, and `https://www.tot-wa.com` works too.
+- [ ] `https://tot-wa.com/healthz` (or `https://api.tot-wa.com/healthz` for option b)
+      returns `ok`. Point your uptime monitor (e.g. UptimeRobot) at it.
 - [ ] Contact form: send a test inquiry. It arrives at `CONTACT_TO_EMAIL` with the
       trip details, and the confirmation email arrives at the sender.
 - [ ] Contact form with JavaScript off: it posts and lands back on
