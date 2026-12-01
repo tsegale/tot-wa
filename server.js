@@ -10,6 +10,12 @@ const PORT = process.env.PORT || 3000;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const CONTACT_TO_EMAIL = process.env.CONTACT_TO_EMAIL || 'info@tot-wa.com';
 const CONTACT_FROM_EMAIL = process.env.CONTACT_FROM_EMAIL;
+// Deploy option (b): the static site is hosted elsewhere and this server
+// runs on its own subdomain. CORS_ORIGINS lists the site origins allowed to
+// call the API; SITE_ORIGIN is where no-JS form posts are redirected back
+// to. Both stay unset when this server also serves the site (option a).
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+const SITE_ORIGIN = (process.env.SITE_ORIGIN || '').replace(/\/+$/, '');
 
 if (!RESEND_API_KEY) {
   console.warn('[contact] RESEND_API_KEY is not set. POST /api/contact will return an error until it is configured.');
@@ -87,6 +93,22 @@ function validateContactPayload(body) {
 
 const app = express();
 
+// Only the listed origins get CORS headers; any other cross-origin call is
+// refused by the browser.
+app.use('/api', (req, res, next) => {
+  const origin = req.get('Origin');
+  const allowed = Boolean(origin) && CORS_ORIGINS.includes(origin);
+  if (allowed) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, Accept');
+    res.set('Access-Control-Max-Age', '600');
+  }
+  res.vary('Origin');
+  if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
+  return next();
+});
+
 app.use(express.json());
 // The inquiry form posts urlencoded when JavaScript is unavailable.
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
@@ -121,7 +143,7 @@ app.post('/api/contact', async (req, res) => {
   // page, which reads the outcome from the query string.
   const isFormPost = Boolean(req.is('application/x-www-form-urlencoded'));
   const reply = (status, payload) => {
-    if (isFormPost) return res.redirect(303, payload.ok ? '/contact.html?sent=1#inquiry' : '/contact.html?error=1#inquiry');
+    if (isFormPost) return res.redirect(303, `${SITE_ORIGIN}/contact.html?${payload.ok ? 'sent' : 'error'}=1#inquiry`);
     return res.status(status).json(payload);
   };
 

@@ -2,7 +2,7 @@
 // action bar, route carousel, trust-bar count-up, tour and activity
 // filters, and the contact inquiry form. Loaded last on every page.
 
-const CONTACT_ENDPOINT = 'api/contact';
+const CONTACT_ENDPOINT = (typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.contactEndpoint) || 'api/contact';
 
 (function () {
   const { TotWa } = window;

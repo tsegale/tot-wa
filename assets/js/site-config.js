@@ -18,6 +18,10 @@ const SITE_CONFIG = {
   postalAddress: 'P.O. Box 9332 Eros, Windhoek, Namibia',
   ntbRegistration: 'TSO 01268',
   hours: null, // e.g. 'Mon to Fri, 08:00 to 17:00'. Hidden until supplied.
+  // Where the contact form posts. Relative when server.js also serves the
+  // site; an absolute URL (e.g. 'https://api.tot-wa.com/api/contact') when
+  // the API runs on its own host. See DEPLOY.md.
+  contactEndpoint: 'api/contact',
 };
 
 if (typeof module !== 'undefined') module.exports = SITE_CONFIG;

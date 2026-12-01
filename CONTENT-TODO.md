@@ -78,49 +78,30 @@ In `assets/js/transfers-data.js`.
 
 ## Booking
 
-Every "Check availability" button offers "Continue on WhatsApp" or "Send an inquiry"
-until the EasyOTA widget can take a search. The widget turns itself on (see README,
-"EasyOTA widget") as soon as the checks below are true. Nothing needs changing on the
-site.
+The site launches on the WhatsApp / inquiry handoff: every "Check availability" button
+offers "Continue on WhatsApp" or "Send an inquiry". Online airport transfer booking is
+built (`assets/js/easyota-direct.js`, see README, "Online transfer booking") and stays
+off on tot-wa.com until the EasyOTA items below are done.
 
 - [ ] **EasyOTA's "Private Transfers" tab.** Godfrey confirmed it is a Car Hire product
   that needs a return date, so it cannot book one-way trips. Decide whether to (a) ask
-  EasyOTA to hide that tab, or (b) keep it, labelled as return trips only. Until then
-  the private transfers page keeps its own form (WhatsApp / inquiry), and every widget
-  sends one-way and cross-border trips there.
-- [ ] **One-way routes and fares in EasyOTA (optional).** If you want EasyOTA to take
-  one-way bookings through its Airport Transfers tab later, supply the one-way routes
-  and their fares so Godfrey can set them up.
+  EasyOTA to hide that tab on book.tot-wa.com, or (b) keep it, labelled as return trips
+  only. The private transfers page keeps its own form (WhatsApp / inquiry) either way.
 
-## EasyOTA setup (Godfrey)
+## EasyOTA
 
-- [ ] Confirm `book.tot-wa.com` is live, i.e.
-  `https://book.tot-wa.com/api/suppliers/book.tot-wa.com` returns supplier JSON.
-  As of 2026-09-29 it does, with CORS `*`.
-- [ ] Confirm which tabs (products) are enabled for Tot Wa. As of 2026-09-29: "Airport
-  Transfers" (Transfer) and "Private Transfers" (Car Hire). No Package or Experience.
-- [x] **Set the supplier's base location.** Done as of 2026-09-30: the supplier record
-  has "Tot Wa Tours and Tranfers" as its base location, and choosing a pickup in the
-  widget no longer throws.
-- [ ] **Base location in the pickup list.** The base location "Tot Wa Tours and
-  Tranfers" (misspelled, missing the "s" in "Transfers") is also listed as a pickup,
-  next to Dordabis, Eros Airport, Hosea Kutako International Airport and Windhoek. Guests
-  can pick it. Remove it from the pickup locations, or at least fix the spelling.
-- [ ] **Child-age select has no label (plugin 1.80).** In the travelers dropdown, each
-  child's age select sits next to a "Child 1 age" paragraph instead of a `<label>`, so
-  screen readers announce it without a name. Ask for a `<label>` (or `aria-label`) on
-  each select in the next plugin build. The site cannot fix this: the widget markup is
-  EasyOTA's.
-- [ ] Confirm the API allows requests from `https://tot-wa.com` (CORS), and from the
-  GitHub Pages preview during testing.
+- [ ] EasyOTA: transfer rates for December onward are missing. Every search currently
+  returns "No transfers found".
+- [ ] EasyOTA: switch off Testing Mode.
+- [ ] EasyOTA: confirm that using `/api/itineraries/create` directly from tot-wa.com is
+  supported. It's the endpoint their plugin uses.
+- [ ] Turn online booking on: set `productionEnabled: true` after one staging search
+  returns a priced result for HKIA → Windhoek.
+- [ ] Confirm the API allows requests from `https://tot-wa.com` and
+  `https://www.tot-wa.com` (CORS). As of 2026-09-29 it answers with CORS `*`.
 - [ ] Confirm the package search query parameters (`fromDate`, `rooms`, `adults`,
   `children`, `infants`). Only needed if a Package product is enabled later: tour pages
   and activities keep the WhatsApp / inquiry handoff until then (see the note in
   `assets/js/tour.js`).
-- [x] Newer plugin build: 1.80 received on 2026-09-30 and vendored.
 - [ ] Optionally, set the supplier cosmetics colors in the EasyOTA admin to match the
-  brand. Our CSS overrides them anyway.
-- [ ] **Turn the widget on for tot-wa.com.** After an end-to-end test on the staging
-  preview (search submits, the redirect lands on `book.tot-wa.com/search/{id}`, the
-  pickup date and time show correctly in Namibian time), set `productionEnabled: true`
-  in `assets/js/booking.js`. Until then tot-wa.com keeps its own forms.
+  brand, for the book.tot-wa.com pages guests land on.

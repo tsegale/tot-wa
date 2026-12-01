@@ -130,6 +130,20 @@ Without JavaScript the form posts urlencoded and the server redirects back to
 (https://resend.com/domains). `tot-wa.com` needs to be verified there before this will
 actually send.
 
+## Deploying
+
+Two options, step by step in [DEPLOY.md](DEPLOY.md):
+
+- **(a) Everything on Spybitech cPanel.** `server.js` runs as a Node.js app via
+  Application Manager / Passenger and also serves the static files. Same origin, so
+  `contactEndpoint` stays `'api/contact'`.
+- **(b) Static site anywhere, `server.js` on a subdomain** such as `api.tot-wa.com`.
+  Set `contactEndpoint` in `assets/js/site-config.js` to the absolute URL
+  (`'https://api.tot-wa.com/api/contact'`) and the contact form's `action` to match.
+  On the server, `CORS_ORIGINS=https://tot-wa.com,https://www.tot-wa.com` restricts
+  CORS to those two origins, and `SITE_ORIGIN=https://tot-wa.com` sends no-JS form
+  posts back to the site.
+
 ## Tests
 
 ```
