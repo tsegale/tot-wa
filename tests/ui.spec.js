@@ -2,7 +2,9 @@
 // pages) at three viewports. See playwright.config.js for the server.
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+// Third-party requests (Elfsight, Google Maps, Google Fonts) are aborted by
+// the shared fixture, so results are repeatable.
+const { test, expect } = require('./fixtures');
 const AxeBuilder = require('@axe-core/playwright').default;
 
 const ROOT = path.resolve(__dirname, '..');
@@ -13,16 +15,6 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ];
 const BANNED_TEXT = ['placeholder', 'embeds here', 'EasyOTA', 'slot', 'TODO', '—', '&rarr;'];
-
-// Only the site itself and its fonts load in tests. Third-party widgets
-// (Elfsight reviews, Google Maps) are blocked so results are repeatable.
-async function isolate(page) {
-  await page.route('**/*', (route) => {
-    const url = route.request().url();
-    if (url.startsWith('http://localhost') || /fonts\.(googleapis|gstatic)\.com/.test(url)) return route.continue();
-    return route.abort();
-  });
-}
 
 function futureDate(days = 30) {
   const d = new Date(Date.now() + days * 86400000);
@@ -57,7 +49,6 @@ for (const file of PAGES) {
       test.use({ viewport });
 
       test.beforeEach(async ({ page }) => {
-        await isolate(page);
         await page.goto(`/${file}`);
         await page.waitForLoadState('load');
       });
@@ -242,7 +233,6 @@ test.describe('booking dialog', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('empty transfer shows inline errors, valid transfer opens the continue dialog', async ({ page }) => {
-    await isolate(page);
     await page.goto('/index.html');
     await page.locator('.site-header .nav-cta').click();
     const dialog = page.locator('#bookingDialog');
@@ -275,7 +265,6 @@ test.describe('booking dialog', () => {
   });
 
   test('inquiry link prefills the contact form and skips to the first incomplete step', async ({ page }) => {
-    await isolate(page);
     await page.goto(`/contact.html?service=tour&route=7-Day%20Northbound&date=${futureDate()}&pax=3`);
     await expect(page.locator('#stepText')).toHaveText('Step 3 of 3');
     await expect(page.locator('input[name="service"][value="tour"]')).toBeChecked();
@@ -287,7 +276,6 @@ test.describe('booking dialog', () => {
 test.describe('transfer booking options', () => {
   for (const file of ['airport-transfers.html', 'private-transfers.html']) {
     test(`${file}: checkboxes precede the submit button in every mode`, async ({ page }) => {
-      await isolate(page);
       await page.goto(`/${file}`);
       const result = await page.evaluate(() => [...document.querySelectorAll('form[data-booking-form]')]
         .filter((form) => form.querySelector('input[type="checkbox"]'))
@@ -331,7 +319,6 @@ test.describe('transfer form asides', () => {
 
 test.describe('transfer fare line', () => {
   test('Windhoek suburbs share one fare, Dordabis is bookable, elsewhere is quoted', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     const input = page.locator('#at-to');
     const fare = page.locator('#at-to-fare');
@@ -355,7 +342,6 @@ test.describe('transfer fare line', () => {
   // EasyOTA has one Windhoek location, so the city name itself is a drop-off.
   for (const value of ['windhoek', 'Windhoek ', 'WINDHOEK', 'Windhoek city']) {
     test(`"${value}" gives the Windhoek fare line`, async ({ page }) => {
-      await isolate(page);
       await page.goto('/airport-transfers.html');
       const input = page.locator('#at-to');
       await input.fill(value);
@@ -367,7 +353,6 @@ test.describe('transfer fare line', () => {
   }
 
   test('"Okahandja" still gives the outbound line', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     const input = page.locator('#at-to');
     await input.fill('Okahandja');
@@ -376,14 +361,12 @@ test.describe('transfer fare line', () => {
   });
 
   test('Windhoek is the first suggestion', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     await page.locator('#at-to').pressSequentially('wind');
     await expect(page.locator('#at-to-list [role="option"]').first()).toHaveText('Windhoek');
   });
 
   test('a partial entry with suggestions shows no fare line', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     await page.locator('#at-to').pressSequentially('wind');
     await expect(page.locator('#at-to-list')).toBeVisible();
@@ -391,7 +374,6 @@ test.describe('transfer fare line', () => {
   });
 
   test('choosing a suggestion gives its fare line', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     await page.locator('#at-to').pressSequentially('wind');
     await page.locator('#at-to-list [role="option"]', { hasText: 'Windhoek West' }).click();
@@ -399,7 +381,6 @@ test.describe('transfer fare line', () => {
   });
 
   test('blurring on "Okahandja" shows the outbound line', async ({ page }) => {
-    await isolate(page);
     await page.goto('/airport-transfers.html');
     const input = page.locator('#at-to');
     await input.pressSequentially('Okahandja');
@@ -413,7 +394,6 @@ test.describe('drop-off suggestions', () => {
   // the hero's light text colour.
   for (const [file, id] of [['index.html', 'tf-to'], ['airport-transfers.html', 'at-to']]) {
     test(`${file}: open suggestions pass axe and keep 4.5:1 option contrast`, async ({ page }) => {
-      await isolate(page);
       await page.goto(`/${file}`);
       await page.locator(`#${id}`).pressSequentially('wind');
       const list = page.locator(`#${id}-list`);
@@ -456,7 +436,6 @@ test.describe('tour route maps', () => {
     for (const viewport of VIEWPORTS) {
       test(`${file} @ ${viewport.width}: no stop label falls outside the map`, async ({ page }) => {
         await page.setViewportSize(viewport);
-        await isolate(page);
         await page.goto(`/${file}`);
         await page.evaluate(() => document.fonts.ready);
         const labels = await page.evaluate(() => {

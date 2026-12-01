@@ -1,7 +1,7 @@
 // Online transfer search (assets/js/easyota-direct.js). Everything under
 // book.tot-wa.com/api is mocked with page.route, so these run without the
 // live API, and the search results page is a stub.
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 const API = 'https://book.tot-wa.com/api/';
 const SEARCH = 'https://book.tot-wa.com/search/';
@@ -29,11 +29,12 @@ function futureDate(days = 30) {
   return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 }
 
-// Mocks book.tot-wa.com. `create` answers POST itineraries/create.
+// Mocks book.tot-wa.com; the shared fixture aborts every other non-local
+// host. `create` answers POST itineraries/create.
 // Returns a log of every API call and of every create body.
 async function mockEasyota(page, { create = (route) => route.fulfill({ json: { id: 'search-123' } }) } = {}) {
   const log = { calls: [], creates: [] };
-  await page.route('**/*', async (route) => {
+  await page.route('https://book.tot-wa.com/**', async (route) => {
     const request = route.request();
     const url = request.url();
     if (url.startsWith(API)) {
@@ -48,7 +49,6 @@ async function mockEasyota(page, { create = (route) => route.fulfill({ json: { i
       return route.fulfill({ status: 404, json: {} });
     }
     if (url.startsWith(SEARCH)) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Search</title>' });
-    if (url.startsWith('http://localhost') || /fonts\.(googleapis|gstatic)\.com/.test(url)) return route.continue();
     return route.abort();
   });
   return log;
@@ -280,7 +280,6 @@ test.describe('online transfer search: gates', () => {
     await expect(page.locator('#home-transfer .form-hint')).toHaveCount(0);
     await bookHome(page, { dropoff: 'Windhoek West' });
     await expect(page.locator('#handoffDialog')).toBeVisible();
-    await page.waitForLoadState('networkidle');
     expect(bookHost).toEqual([]);
   });
 
