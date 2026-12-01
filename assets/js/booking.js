@@ -5,10 +5,12 @@
 
 const BOOKING_CONFIG = {
   easyota: {
-    enabled: true,
-    // Staging and preview hosts load the widget automatically. On
-    // productionHosts it also needs this, flipped after an end-to-end test
-    // on staging (see README, "EasyOTA widget").
+    // Online transfer search (easyota-direct.js). Off: every transfer form
+    // keeps the WhatsApp / inquiry handoff.
+    onlineBooking: true,
+    // Staging and preview hosts search online automatically. On
+    // productionHosts it also needs this, flipped after a priced staging
+    // search (see README, "Online transfer booking").
     productionEnabled: false,
     host: 'book.tot-wa.com',
     productionHosts: ['tot-wa.com', 'www.tot-wa.com'],
@@ -228,7 +230,7 @@ const BOOKING_SERVICES = {
 
   const loadEasyOTA = async (slot) => {
     const config = BOOKING_CONFIG.easyota;
-    if (!config.enabled || !slot || easyota.status !== 'idle' || document.getElementById(EASYOTA_MOUNT_ID)) return false;
+    if (!config.onlineBooking || !slot || easyota.status !== 'idle' || document.getElementById(EASYOTA_MOUNT_ID)) return false;
     if (config.productionHosts.includes(window.location.hostname) && !config.productionEnabled) return false;
     // Pages that sell trips the widget cannot book (one-way private
     // transfers) opt out entirely, dialog included.
@@ -367,7 +369,7 @@ const BOOKING_SERVICES = {
   // section nears the viewport (transfer pages).
   const autoLoadEasyOTA = () => {
     const slot = document.querySelector('[data-easyota-slot][data-easyota-load]');
-    if (!slot || !BOOKING_CONFIG.easyota.enabled) return;
+    if (!slot || !BOOKING_CONFIG.easyota.onlineBooking) return;
     const target = slot.closest('section') || slot.parentElement;
     if (slot.dataset.easyotaLoad !== 'visible' || !('IntersectionObserver' in window) || !target) {
       loadEasyOTA(slot);
@@ -388,15 +390,31 @@ const BOOKING_SERVICES = {
     validators.get(form).push(check);
   };
 
+  // Transfer forms marked [data-easyota-direct] search EasyOTA online
+  // while it is switched on (easyota-direct.js), and fall back to the
+  // handoff for anything it cannot book.
+  const direct = () => TotWa.easyotaDirect;
+
   const bindForm = (form) => {
     if (form.dataset.bookingReady) return;
     form.dataset.bookingReady = 'true';
     form.noValidate = true;
+    const online = Boolean(direct() && form.matches('[data-easyota-direct]'));
+    if (online) direct().decorate(form);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const invalid = TotWa.validateFields(form, validators.get(form) || []);
-      if (invalid.length) return;
       const button = e.submitter || form.querySelector('[type="submit"]');
+      // A search already in flight swallows repeat submits before they
+      // re-run validation.
+      if (form.dataset.easyotaBusy) return;
+      const checks = [...(validators.get(form) || [])];
+      if (online) checks.push(direct().validate);
+      const invalid = TotWa.validateFields(form, checks);
+      if (invalid.length) return;
+      if (online && direct().handles(form)) {
+        direct().submit(form, button, () => handOff(readRequest(form), button));
+        return;
+      }
       handOff(readRequest(form), button);
     });
   };
@@ -418,14 +436,14 @@ const BOOKING_SERVICES = {
       </div>
       <div class="dialog-panel" id="bd-transfer-panel">
       <div class="easyota-slot" data-easyota-slot data-easyota-fallback="bd-transfer" hidden></div>
-      <form class="dialog-form" id="bd-transfer" data-booking-form="transfer" data-service="auto-transfer" novalidate>
+      <form class="dialog-form" id="bd-transfer" data-booking-form="transfer" data-service="auto-transfer" data-easyota-direct novalidate>
         <div class="form-grid">
           <div class="field-group">
             <label for="bd-tf-from">Pickup</label>
             <select id="bd-tf-from" data-field="from" data-label="From">
               <option data-airport>Hosea Kutako Intl. (HKIA)</option>
               <option data-airport>Eros Airport</option>
-              <option>Windhoek hotel or lodge</option>
+              <option data-place="windhoek">Windhoek hotel or lodge</option>
               <option>Somewhere else</option>
             </select>
           </div>

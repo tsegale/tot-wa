@@ -440,6 +440,7 @@ section{padding:var(--section-pad) max(var(--gutter), calc((100% - var(--max)) /
 .easyota-talk .text-link{color:var(--green-700);} /* the home ticket sits inside the dark hero */
 
 /* ---------------------------------------------------------------- forms */
+.form-hint{grid-column:1 / -1; margin:0; font-size:0.875rem; color:var(--ink-600);}
 .field-group, .form-group{display:flex; flex-direction:column; gap:0.35rem; min-width:0; position:relative;}
 .field-group > label, .form-group > label, .field-label{
   font-size:0.8125rem; font-weight:600; color:var(--ink-600); line-height:1.3;

@@ -200,6 +200,8 @@
     updateFare();
   };
 
+  TotWa.canonicalSuburb = canonicalSuburb;
+
   TotWa.enhanceCombos = (root = document) => {
     root.querySelectorAll('input[data-combobox="suburbs"]').forEach(enhance);
   };

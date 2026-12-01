@@ -311,7 +311,7 @@ function renderFooter(page) {
 // ---------------------------------------------------------------- @scripts
 const CORE_SCRIPTS = [
   'ui.js', 'site-config.js', 'tours-data.js', 'tours-pricing.js',
-  'transfers-data.js', 'transfers.js', 'booking.js', 'main.js',
+  'transfers-data.js', 'transfers.js', 'easyota-direct.js', 'booking.js', 'main.js',
 ];
 function renderScripts() {
   return `\n${CORE_SCRIPTS.map((s) => `<script src="assets/js/${s}"></script>`).join('\n')}\n`;

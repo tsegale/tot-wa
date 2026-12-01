@@ -189,14 +189,14 @@
            a search; until then, and whenever it fails, the form below stays. -->
       <div id="home-transfer-panel">
       <div class="easyota-slot" data-easyota-slot data-easyota-load="eager" data-easyota-fallback="home-transfer" data-easyota-note="Airport transfers run between Hosea Kutako or Eros and Windhoek or Dordabis. You'll add your exact address in the booking notes." hidden></div>
-      <form class="ticket-form" id="home-transfer" data-booking-form="transfer" data-service="auto-transfer" action="contact.html" novalidate>
+      <form class="ticket-form" id="home-transfer" data-booking-form="transfer" data-service="auto-transfer" data-easyota-direct action="contact.html" novalidate>
         <div class="form-grid transfer-grid">
           <div class="field-group">
             <label for="tf-from">Pickup</label>
             <select id="tf-from" data-field="from" data-label="From">
               <option data-airport="hkia">Hosea Kutako Intl. (HKIA)</option>
               <option data-airport="eros">Eros Airport</option>
-              <option>Windhoek hotel or lodge</option>
+              <option data-place="windhoek">Windhoek hotel or lodge</option>
               <option>Somewhere else</option>
             </select>
           </div>
@@ -512,6 +512,7 @@
 <script src="assets/js/tours-pricing.js"></script>
 <script src="assets/js/transfers-data.js"></script>
 <script src="assets/js/transfers.js"></script>
+<script src="assets/js/easyota-direct.js"></script>
 <script src="assets/js/booking.js"></script>
 <script src="assets/js/main.js"></script>
 <!-- /@scripts -->

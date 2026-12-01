@@ -415,11 +415,11 @@ test.describe('EasyOTA widget: fallback', () => {
     expect(page.url()).toBe('https://tot-wa.com/index.html');
   });
 
-  test('kill switch: easyota.enabled false never calls the API', async ({ page }) => {
+  test('kill switch: easyota.onlineBooking false never calls the API', async ({ page }) => {
     const calls = await mockEasyota(page, healthyApi);
     await page.route('**/assets/js/booking.js', async (route) => {
       const response = await route.fetch();
-      const body = (await response.text()).replace('enabled: true,', 'enabled: false,');
+      const body = (await response.text()).replace('onlineBooking: true,', 'onlineBooking: false,');
       return route.fulfill({ response, body });
     });
     await page.goto('/index.html');
