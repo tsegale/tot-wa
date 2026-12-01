@@ -309,6 +309,26 @@ test.describe('transfer booking options', () => {
   }
 });
 
+test.describe('transfer form asides', () => {
+  const expectAsides = async (root) => {
+    const asides = root.locator('.form-aside');
+    await expect(asides).toHaveCount(2);
+    await expect(asides.nth(0)).toContainText('One-way private or cross-border trip?');
+    await expect(asides.nth(1)).toHaveText('Prefer to talk it through? Message us on WhatsApp');
+    const href = await asides.nth(1).locator('a').getAttribute('href');
+    expect(decodeURIComponent(href)).toBe("https://wa.me/264816008766?text=Hi Tot Wa, I'd like to talk through a transfer.");
+  };
+
+  test('home, airport page and booking dialog: one-way line, then WhatsApp line', async ({ page }) => {
+    await page.goto('/index.html');
+    await expectAsides(page.locator('#home-transfer-panel'));
+    await page.goto('/airport-transfers.html');
+    await expectAsides(page.locator('#book'));
+    await page.locator('.site-header .nav-cta').click();
+    await expectAsides(page.locator('#bd-transfer-panel'));
+  });
+});
+
 test.describe('transfer fare line', () => {
   test('Windhoek suburbs share one fare, Dordabis is bookable, elsewhere is quoted', async ({ page }) => {
     await isolate(page);

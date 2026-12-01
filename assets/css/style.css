@@ -431,6 +431,7 @@ section{padding:var(--section-pad) max(var(--gutter), calc((100% - var(--max)) /
 /* The line under each transfer form that sends one-way and cross-border
    trips to the private transfers page. */
 .form-aside{margin-top:0.75rem; font-size:0.875rem; color:var(--ink-600);}
+.form-aside + .form-aside{margin-top:0.25rem;}
 .form-aside .text-link{color:var(--green-700);} /* the home ticket sits inside the dark hero */
 
 /* ---------------------------------------------------------------- forms */

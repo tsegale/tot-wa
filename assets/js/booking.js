@@ -206,6 +206,8 @@ const BOOKING_SERVICES = {
   };
 
   // ---- global "Book now" dialog ----
+  const talkUrl = () => `https://wa.me/${BOOKING_CONFIG.whatsappNumber}?text=${encodeURIComponent("Hi Tot Wa, I'd like to talk through a transfer.")}`;
+
   const routeOptions = () => Object.entries(typeof TOUR_PACKAGES !== 'undefined' ? TOUR_PACKAGES : {})
     .map(([key, pkg]) => `<option value="${key}">${TotWa.escapeHtml(pkg.name)}</option>`).join('');
 
@@ -256,6 +258,7 @@ const BOOKING_SERVICES = {
         <button type="submit" class="btn btn-primary btn-block">Check availability</button>
       </form>
       <p class="form-aside">One-way private or cross-border trip? <a class="text-link" href="private-transfers.html#book">Plan a private transfer</a></p>
+      <p class="form-aside">Prefer to talk it through? <a class="text-link" href="${talkUrl()}" target="_blank" rel="noopener">Message us on WhatsApp</a></p>
       </div>
       <form class="dialog-form" id="bd-tour" data-booking-form="tour" data-service="auto-tour" novalidate hidden>
         <div class="form-grid">
