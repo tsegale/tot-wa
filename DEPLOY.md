@@ -75,6 +75,11 @@ settings.
 Without `RESEND_API_KEY` or `CONTACT_FROM_EMAIL` the server starts, logs a warning,
 and the contact form answers with an error asking guests to email info@tot-wa.com.
 
+**Resend domain records.** At GoDaddy, add only the records Resend lists for
+tot-wa.com: the `send.` subdomain records (its MX and SPF TXT) and the DKIM TXT
+record. Never edit or merge the root SPF record (`@` TXT `v=spf1 ...`): it belongs to
+Microsoft 365, and changing it can break mail delivery for every @tot-wa.com mailbox.
+
 ## 5. DNS at GoDaddy
 
 Change **only** these two records:
@@ -86,8 +91,8 @@ For option (b), add a new `api` record pointing to the server running `server.js
 
 **Never touch** the MX records, `autodiscover`, the SPF TXT record, the SRV records,
 the Microsoft Teams / Intune CNAMEs (`lyncdiscover`, `sip`, `enterpriseregistration`,
-`enterpriseenrollment`), or the `book` CNAME (EasyOTA). Resend's domain verification
-adds its own new records; it never edits the existing ones.
+`enterpriseenrollment`), or the `book` CNAME (EasyOTA). Resend's records are new
+records only (see step 4).
 
 Lower the TTL on `@` and `www` a day before the switch if you want a fast rollback.
 
