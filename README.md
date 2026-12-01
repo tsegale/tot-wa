@@ -142,3 +142,12 @@ horizontal overflow, no serious or critical axe violations, every button leads s
 the mobile drawer, header contrast, a 13px minimum text size and no placeholder text.
 Third-party requests are blocked there, so online transfer searches always fall back to
 the WhatsApp / inquiry handoff.
+
+`tests/easyota-direct.spec.js` mocks everything under `book.tot-wa.com/api` and checks the
+search body for HKIA to Windhoek West, Eros to Windhoek, Windhoek to HKIA and the
+dialog (one item, no `toDate`, never the base location), the redirect to
+`/search/{id}`, the handoff for Okahandja and Windhoek to Dordabis, the inline errors
+for airport to airport and same place, the handoff on a 500, a missing `id` or a config
+failure, the sessionStorage cache, single submission on double click, and both gates
+(no request to `book.tot-wa.com` on a production host while `productionEnabled` is
+false, none at all with `onlineBooking` off).
