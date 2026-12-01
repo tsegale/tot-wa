@@ -14,6 +14,8 @@
   const CACHE_KEY = 'totwa:easyota-config';
   const CACHE_MS = 10 * 60 * 1000;
   const HINT = "You'll add your exact address on the next page.";
+  const TIME_ERROR = 'Choose a pickup time';
+  const TIME_RE = /^\d{2}:\d{2}$/;
   const WARNING = 'EasyOTA search unavailable, using the WhatsApp / inquiry handoff';
   const AIRPORTS = new Set(['hkia', 'eros']);
 
@@ -171,7 +173,9 @@
     const pickup = easyotaConfig.locations[route.pickup];
     const dropoff = easyotaConfig.locations[route.dropoff];
     const date = valueOf(form, 'date');
-    const time = valueOf(form, 'time') || '00:00';
+    // Required while online booking is on (see decorate), so never a
+    // made-up default: submit() checks it before calling this.
+    const time = valueOf(form, 'time');
     // The "Z" does not mean UTC here. EasyOTA reads this as the local
     // Namibian wall-clock time and shows it unchanged (14:30 shows as
     // 14:30), exactly as its own plugin sends it. Converting to real UTC
@@ -219,7 +223,7 @@
   const submit = async (form, button, handOff) => {
     if (form.dataset[BUSY]) return false;
     const route = bookableRoute(form);
-    if (!route) {
+    if (!route || !TIME_RE.test(valueOf(form, 'time'))) {
       handOff();
       return false;
     }
@@ -253,9 +257,15 @@
     });
   });
 
-  // The address hint under each online-capable form.
+  // While online booking is on, each online-capable form needs a pickup
+  // time (EasyOTA prices by it) and shows the address hint underneath.
   const decorate = (form) => {
     if (!isActive() || form.querySelector('.form-hint[data-easyota-hint]')) return;
+    const time = form.querySelector('[data-field="time"]');
+    if (time) {
+      time.required = true;
+      time.dataset.error = TIME_ERROR;
+    }
     const hint = document.createElement('p');
     hint.className = 'form-hint';
     hint.dataset.easyotaHint = '';

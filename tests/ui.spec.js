@@ -36,6 +36,7 @@ async function fillRequired(form) {
     if (!(await field.isVisible())) continue;
     const type = await field.evaluate((el) => (el.tagName === 'SELECT' ? 'select' : el.type));
     if (type === 'date') await field.fill(futureDate());
+    else if (type === 'time') await field.fill('10:00');
     else if (type === 'number') await field.fill('2');
     else if (type === 'select') {
       const value = await field.evaluate((el) => [...el.options].find((o) => o.value)?.value);
@@ -260,6 +261,7 @@ test.describe('booking dialog', () => {
     await dropoff.fill('Klein Windhoek');
     await page.keyboard.press('Escape');
     await form.locator('#bd-tf-date').fill(futureDate());
+    await form.locator('#bd-tf-time').fill('10:00');
     await form.locator('#bd-tf-pax').fill('2');
     await form.locator('button[type="submit"]').click();
 

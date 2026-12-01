@@ -140,11 +140,11 @@ test.describe('online transfer search', () => {
     await form.locator('#bd-tf-to').fill('dordabis');
     await page.keyboard.press('Escape');
     await form.locator('#bd-tf-date').fill(date);
+    await form.locator('#bd-tf-time').fill('09:45');
     await form.locator('#bd-tf-pax').fill('2');
     await form.locator('button[type="submit"]').click();
     await page.waitForURL(`${SEARCH}search-123`);
-    // No pickup time chosen: midnight, as EasyOTA's own plugin sends it.
-    expectRoute(log.creates[0], { from: HKIA, to: DORDABIS, date, time: '00:00', adults: 2 });
+    expectRoute(log.creates[0], { from: HKIA, to: DORDABIS, date, time: '09:45', adults: 2 });
   });
 
   test('"Okahandja" as drop-off opens the handoff without calling EasyOTA', async ({ page }) => {
@@ -177,6 +177,19 @@ test.describe('online transfer search', () => {
     await expect(page.locator('#tf-to-error')).toHaveText('Choose Windhoek or Dordabis. For airport to airport trips, send us an inquiry');
     await expect(page.locator('#handoffDialog')).toHaveCount(0);
     expect(log.creates).toEqual([]);
+  });
+
+  test('an empty pickup time shows an inline error and sends nothing', async ({ page }) => {
+    const log = await mockEasyota(page);
+    await page.goto('/index.html');
+    await expect(page.locator('#tf-time')).toHaveAttribute('required', '');
+    await bookHome(page, { dropoff: 'Windhoek West', time: '' });
+    const time = page.locator('#tf-time');
+    await expect(time).toHaveAttribute('aria-invalid', 'true');
+    await expect(time).toBeFocused();
+    await expect(page.locator('#tf-time-error')).toHaveText('Choose a pickup time');
+    await expect(page.locator('#handoffDialog')).toHaveCount(0);
+    expect(log.calls).toEqual([]);
   });
 
   test('the same place at both ends shows an inline error', async ({ page }) => {
@@ -236,6 +249,7 @@ test.describe('online transfer search', () => {
     await form.locator('#tf-to').fill('Windhoek West');
     await page.keyboard.press('Escape');
     await form.locator('#tf-date').fill(futureDate());
+    await form.locator('#tf-time').fill('14:30');
     const submit = form.locator('button[type="submit"]');
     await submit.dblclick();
     await expect(submit).toHaveAttribute('aria-busy', 'true');

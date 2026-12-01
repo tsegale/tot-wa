@@ -96,7 +96,8 @@ failure: config not loading, a network error, a non-2xx reply, or a reply withou
 
 **Time.** The search sends `{date}T{time}:00.000Z` with the local Namibian time, the
 way EasyOTA's own plugin does. EasyOTA stores and shows it as-is (14:30 shows as 14:30),
-so the `Z` must not be treated as UTC. No pickup time means `00:00`.
+so the `Z` must not be treated as UTC. While online booking is on, the pickup time is
+required ("Choose a pickup time"); the search never sends a default time.
 
 **Switches** (`BOOKING_CONFIG.easyota` in `assets/js/booking.js`):
 
