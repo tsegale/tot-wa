@@ -27,8 +27,8 @@ assets/images/                photos, generated variants, og cards (credits in C
 assets/fonts/                 self-hosted Abel Pro web fonts
 scripts/                      build scripts (Node)
 tests/ui.spec.js              Playwright + axe UI checks
-tests/easyota.spec.js         EasyOTA widget checks against a mocked API
-assets/vendor/easyota/        EasyOTA booking widget, vendored unmodified (see below)
+tests/easyota-direct.spec.js  online transfer search against a mocked EasyOTA API
+assets/vendor/easyota/        retired EasyOTA widget, kept for reference only (not loaded)
 server.js                     Express server: pages, assets/, sitemap, POST /api/contact
 CONTENT-TODO.md               content still needed from the client
 ```
@@ -66,68 +66,55 @@ then `npm run build`, whenever you add or replace a photo.
 `assets/js/booking.js` validates every booking form. A valid form offers "Continue on
 WhatsApp" (prefilled message) or "Send an inquiry" (prefilled contact form).
 
-## EasyOTA widget
+## Online transfer booking
 
-Transfer searches can also run through EasyOTA's booking widget, which renders in the
-page (no iframe) and hands over with a full-page redirect to `book.tot-wa.com`. It
-mounts in three places: the Transfer tab of the home ticket, the booking area of the
-airport transfers page, and the Transfer tab of the "Book now" dialog on every other
-page. Each mount carries a line sending one-way and cross-border trips to
-`private-transfers.html#book`. Tours and activities keep the WhatsApp / inquiry handoff.
+`assets/js/easyota-direct.js` sends airport transfer searches straight to EasyOTA from
+our own transfer forms (`[data-easyota-direct]`): the home Transfer tab, both forms on
+the airport transfers page, and the Transfer tab of the "Book now" dialog. On success
+the guest is redirected to `https://book.tot-wa.com/search/{id}`, where they pick a
+vehicle, add their exact address and pay. The private transfers page keeps the
+WhatsApp / inquiry handoff, and each airport form links to it for one-way private and
+cross-border trips.
 
-The private transfers page never mounts it, not even in the dialog
-(`data-easyota-off` on its ticket): EasyOTA's "Private Transfers" tab is a Car Hire
-product that needs a return date, and that page sells one-way and cross-border trips.
+**Config.** On the first search, `GET /api/suppliers/book.tot-wa.com` gives the
+supplier id and the Transfer product (the tab whose `productType.productName` is
+`Transfer`), and `GET /api/supplierlocations/{supplierId}/true` gives the pickup and
+drop-off points. Both are cached in `sessionStorage` for 10 minutes.
 
-**Supplier lookup.** The widget builds its API host from the page hostname: it strips
-`www.` and prefixes `book.`, so on `tot-wa.com` it reads
-`https://book.tot-wa.com/api/suppliers/book.tot-wa.com`. That record supplies the tabs,
-locations, settings and colors.
+**Places.** Our form values map to EasyOTA locations by name, never by ID: HKIA (name
+matches "Hosea Kutako"), "Eros Airport", "Windhoek" (also every Windhoek suburb and its
+aliases from `transfers-data.js`) and "Dordabis". The supplier's base location ("Tot Wa
+Tours and Tranfers", which points to Eros underneath) is never used, nor is any name we
+don't recognise.
 
-**Staging.** On any host not listed in `easyota.productionHosts` (GitHub Pages,
-localhost), `booking.js` adds `?fixedHost=book.tot-wa.com` to the URL with
-`history.replaceState` before injecting the script, keeping other params and the hash.
-Without it the widget would look up `book.<preview host>`, or EasyOTA's demo supplier on
-localhost.
+**What goes online.** One airport end and one Windhoek or Dordabis end, one way only
+(no return leg: EasyOTA priced returns at NAD 0). Pickup and drop-off at the same place,
+or airport to airport, is an inline error. Everything else (Windhoek to Dordabis,
+Okahandja, "Somewhere else") goes to the WhatsApp / inquiry handoff. So does any
+failure: config not loading, a network error, a non-2xx reply, or a reply without an
+`id`, each with one `console.warn`.
 
-**When it shows.** Before mounting, `booking.js` checks that the supplier record has a
-base location and that `/api/supplierlocations/<supplierId>/true` is not empty. If
-either is empty the widget never loads and our form stays, silently. If the API fails,
-the script fails, the widget shows its own error, nothing renders within
-`loadTimeoutMs`, or the widget breaks after it was ready (its form disappears or it
-throws), our form comes back and one `console.warn` is logged. Our forms are always in
-the page, visible without JavaScript.
+**Time.** The search sends `{date}T{time}:00.000Z` with the local Namibian time, the
+way EasyOTA's own plugin does. EasyOTA stores and shows it as-is (14:30 shows as 14:30),
+so the `Z` must not be treated as UTC. No pickup time means `00:00`.
 
-**Kill switch.** Set `BOOKING_CONFIG.easyota.enabled` to `false` in
-`assets/js/booking.js` to never load it.
+**Switches** (`BOOKING_CONFIG.easyota` in `assets/js/booking.js`):
 
-**Production gate.** On `easyota.productionHosts` the widget also needs
-`BOOKING_CONFIG.easyota.productionEnabled` set to `true`, on top of every check above.
-It ships `false`: staging and preview hosts load the widget automatically, production
-keeps our forms. Flip it only after a successful end-to-end test on staging:
+- `onlineBooking`: `false` keeps the WhatsApp / inquiry handoff everywhere and never
+  calls EasyOTA.
+- `productionEnabled`: on `easyota.productionHosts` (tot-wa.com, www.tot-wa.com)
+  online search also needs this `true`. Staging and preview hosts search online
+  whenever `onlineBooking` is on. Flip it only after a staging search for HKIA to
+  Windhoek returns a priced result (see CONTENT-TODO.md).
 
-1. A transfer search submits from the widget.
-2. The redirect lands on `https://book.tot-wa.com/search/{id}`.
-3. The pickup date and time on that page display correctly in Namibian time
-   (the widget sends the chosen time with a `Z` suffix, so check it is not shifted).
-
-**Vendored version.** EasyOTA Form Plugin 1.80, build `main.992a0d69` (see
-`assets/vendor/easyota/VERSION`). 1.80 adds a per-child age select to the travelers
-dropdown (driven by the supplier's `settings.minChildAge` and `settings.searchChildAge`),
-drops the infants option, and adds a vendor rule that removes the border from focused
-inputs, which `easyota-theme.css` overrides.
-
-**Updating the vendor files.** Keep the plugin zip in `vendor-src/` (gitignored). Copy
-only `build/static/js/main.<hash>.js` and `build/css/easyota-form-styles.css` into
-`assets/vendor/easyota/`, delete the old bundle, update `easyota.script` in
-`booking.js` and the `VERSION` file, then run `npm test`. Never copy
-`easyota-form-plugin.php` or `plugin-update-checker/`: the PHP file contains a
-hardcoded GitHub access token for EasyOTA's update checker. `npm test` starts with
-`npm run test:secrets`, which fails if any tracked file contains a GitHub token prefix.
-Never edit the vendor files: all styling lives in `assets/css/easyota-theme.css`, where
-every selector is scoped to `#easyota-form-plugin-react`. Never commit the `.js.map`
-source map: it contains EasyOTA's proprietary source (`*.js.map` and `vendor-src/` are
-gitignored).
+**Why not EasyOTA's widget.** The EasyOTA widget was replaced by `easyota-direct.js`
+because of its client-side drop-off lock (plugin 1.80 forces the drop-off to the
+supplier's base location, so HKIA to Windhoek can't be booked); the files in
+`assets/vendor/easyota/` (with `VERSION`) are kept only for reference and are not
+loaded. Never copy `easyota-form-plugin.php` or `plugin-update-checker/` from the
+plugin zip (`vendor-src/`, gitignored): the PHP file contains a hardcoded GitHub access
+token. `npm test` starts with `npm run test:secrets`, which fails if any tracked file
+contains a GitHub token prefix. Never commit the `.js.map` source map either.
 
 ## Contact form
 
@@ -153,13 +140,5 @@ npm test                          # secret scan, then npm run test:ui
 Checks every page, including the generated tour pages, at 390, 820 and 1440 wide: no
 horizontal overflow, no serious or critical axe violations, every button leads somewhere,
 the mobile drawer, header contrast, a 13px minimum text size and no placeholder text.
-Third-party requests are blocked there, so the EasyOTA widget is always in its fallback
-state.
-
-`tests/easyota.spec.js` mocks `book.tot-wa.com/api` and runs the real vendored widget:
-it mounts and fits at the three widths, the theme overrides admin colors, the dialog and
-transfer-page slots work, the 1.80 child-age selects fit at 390 wide, focused fields
-keep their border, and every fallback path (API error, empty locations, widget
-error, widget vanishing after it was ready, kill switch) restores our form. Its axe
-check fails only on issues outside the widget; issues inside it are attached to the
-test result as `easyota-widget-axe.json`.
+Third-party requests are blocked there, so online transfer searches always fall back to
+the WhatsApp / inquiry handoff.
