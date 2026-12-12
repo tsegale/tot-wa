@@ -154,7 +154,7 @@ const TOUR_PACKAGES = {
     gallery: [],
     highlights: ['Your dates', 'Your pace', 'Your stops'],
     stops: [],
-    href: 'contact.html?service=custom-tour',
+    href: 'contact?service=custom-tour',
   },
 };
 

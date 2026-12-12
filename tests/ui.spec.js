@@ -91,7 +91,10 @@ for (const file of PAGES) {
             if (info.href.startsWith('#')) {
               expect(await page.locator(info.href).count(), `${where} anchor`).toBe(1);
             } else if (!/^(https?:|tel:|mailto:)/.test(info.href)) {
-              const target = info.href.split(/[?#]/)[0];
+              // Page links are clean ("about", "./"): map them back to the file.
+              const linked = info.href.split(/[?#]/)[0];
+              const target = linked === './' || linked === '' ? 'index.html'
+                : path.extname(linked) ? linked : `${linked}.html`;
               expect(fs.existsSync(path.join(ROOT, target)), `${where} target ${target}`).toBe(true);
             } else if (/^https?:/.test(info.href)) {
               expect(info.href, where).toMatch(/^https:\/\/(wa\.me|www\.google\.com\/maps)/);
@@ -261,7 +264,7 @@ test.describe('booking dialog', () => {
     const wa = await handoff.locator('[data-handoff="whatsapp"]').getAttribute('href');
     expect(decodeURIComponent(wa)).toContain('Service: Airport transfer. From: Hosea Kutako Intl. (HKIA). To: Klein Windhoek.');
     const inquiry = await handoff.locator('[data-handoff="inquiry"]').getAttribute('href');
-    expect(inquiry).toMatch(/^contact\.html\?service=airport-transfer&route=/);
+    expect(inquiry).toMatch(/^contact\?service=airport-transfer&route=/);
   });
 
   test('inquiry link prefills the contact form and skips to the first incomplete step', async ({ page }) => {

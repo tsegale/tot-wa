@@ -126,7 +126,7 @@ server-side, silently drops submissions where the hidden `website` honeypot fiel
 filled, and sends the enquiry via [Resend](https://resend.com) to `CONTACT_TO_EMAIL`
 with `reply-to` set to the submitter, plus a short confirmation email back to them.
 Without JavaScript the form posts urlencoded and the server redirects back to
-`contact.html` with the outcome.
+`/contact` with the outcome.
 
 `CONTACT_FROM_EMAIL` must be on a domain verified in Resend
 (https://resend.com/domains). `tot-wa.com` needs to be verified there before this will
