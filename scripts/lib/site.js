@@ -70,7 +70,11 @@ const PAGES = [
 ];
 
 const tourPackages = () => Object.entries(TOUR_PACKAGES).map(([key, pkg]) => ({ key, ...pkg }));
-const tourHref = (pkg) => (pkg.href ? pkg.href : `tour-${pkg.slug}.html`);
+// Public links drop the .html extension: about.html is linked as "about" and
+// index.html as "./". Relative, so the GitHub Pages copy under /tot-wa/ works
+// too. server.js serves the clean paths and 301s any old .html URL to them.
+const pageHref = (file) => (file === 'index.html' ? './' : file.replace(/\.html(?=$|[?#])/, ''));
+const tourHref = (pkg) => (pkg.href ? pkg.href : `tour-${pkg.slug}`);
 
 const esc = (value) => String(value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -80,7 +84,7 @@ const esc = (value) => String(value)
 const routeHtml = (route) => esc(route)
   .replace(/\s*→\s*/g,' <span aria-hidden="true">→</span><span class="visually-hidden">to</span> ');
 
-const pageUrl = (file) => (file === 'index.html' ? `${ORIGIN}/` : `${ORIGIN}/${file}`);
+const pageUrl = (file) => (file === 'index.html' ? `${ORIGIN}/` : `${ORIGIN}/${pageHref(file)}`);
 // og cards are named after their source path, e.g. og/airport-transfers-hero.jpg
 function ogName(src) {
   const rel = path.relative('assets/images', src).replace(/\\/g, '/');
@@ -169,7 +173,7 @@ const SPRITE = `
   </symbol>
 </svg>`;
 
-const current = (page, match) => (page.sub === match || page.file === match ? ' aria-current="page"' : '');
+const current = (page, match) => ([page.sub, page.file].some((f) => f && (f === match || pageHref(f) === match)) ? ' aria-current="page"' : '');
 
 function renderMegaItems(page) {
   return tourPackages().map((pkg) => {
@@ -191,14 +195,14 @@ function renderMegaItems(page) {
 function renderHeader(page) {
   const navLink = (href, label, key) => {
     const isCurrent = page.nav === key;
-    return `<li><a href="${href}"${isCurrent ? ' class="active" aria-current="page"' : ''}>${label}</a></li>`;
+    return `<li><a href="${pageHref(href)}"${isCurrent ? ' class="active" aria-current="page"' : ''}>${label}</a></li>`;
   };
   const sectionActive = (key) => (page.nav === key ? ' active' : '');
   return `
 <a class="skip-link" href="#main">Skip to content</a>
 ${SPRITE}
 <header id="siteHeader" class="site-header ${page.header}">
-  <a href="index.html" class="logo" aria-label="${esc(BRAND)}, home">
+  <a href="./" class="logo" aria-label="${esc(BRAND)}, home">
     <img src="assets/images/tot-wa-icon.png" alt="" class="logo-icon" width="439" height="568">
     <span class="logo-text"><span class="logo-tot">TOT</span><span class="logo-wa">WA</span></span>
   </a>
@@ -215,10 +219,10 @@ ${SPRITE}
           </button>
           <div class="nav-dropdown-menu" id="transfersMenu">
             <ul>
-              <li><a href="airport-transfers.html"${current(page, 'airport-transfers.html')}>Airport transfers</a></li>
-              <li><a href="private-transfers.html"${current(page, 'private-transfers.html')}>Private transfers</a></li>
-              <li><a href="contact.html?service=event-transfer">Event transfers</a></li>
-              <li><a href="contact.html?service=vehicle-rental">Vehicle rental</a></li>
+              <li><a href="airport-transfers"${current(page, 'airport-transfers.html')}>Airport transfers</a></li>
+              <li><a href="private-transfers"${current(page, 'private-transfers.html')}>Private transfers</a></li>
+              <li><a href="contact?service=event-transfer">Event transfers</a></li>
+              <li><a href="contact?service=vehicle-rental">Vehicle rental</a></li>
             </ul>
           </div>
         </li>
@@ -229,14 +233,14 @@ ${SPRITE}
           <div class="nav-dropdown-menu mega-panel" id="toursMenu">
             <ul class="mega-list">${renderMegaItems(page)}
             </ul>
-            <a class="mega-all" href="tours-safaris.html"${current(page, 'tours-safaris.html')}>All tours &amp; safaris</a>
+            <a class="mega-all" href="tours-safaris"${current(page, 'tours-safaris.html')}>All tours &amp; safaris</a>
           </div>
         </li>
         ${navLink('activities.html', 'Activities', 'activities')}
         ${navLink('about.html', 'About', 'about')}
         ${navLink('contact.html', 'Contact', 'contact')}
       </ul>
-      <a href="contact.html" class="btn btn-primary nav-cta" data-open-booking>Book now</a>
+      <a href="contact" class="btn btn-primary nav-cta" data-open-booking>Book now</a>
       <div class="drawer-contact">
         <a href="tel:${SITE_CONFIG.phone}">${icon('phone')}<span>Call</span></a>
         <a href="https://wa.me/${SITE_CONFIG.whatsappNumber}" target="_blank" rel="noopener">${icon('whatsapp')}<span>WhatsApp</span></a>
@@ -258,7 +262,7 @@ function renderFooter(page) {
   const actionBar = page.actionBar === false ? '' : `
 <div class="action-bar" id="actionBar" hidden>
   <a href="https://wa.me/${SITE_CONFIG.whatsappNumber}" class="btn btn-secondary" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp</a>
-  <a href="contact.html" class="btn btn-primary" data-open-booking>Book now</a>
+  <a href="contact" class="btn btn-primary" data-open-booking>Book now</a>
 </div>`;
   return `
 <footer class="site-footer">
@@ -275,19 +279,19 @@ function renderFooter(page) {
     <div class="footer-col">
       <h2>Explore</h2>
       <ul>
-        <li><a href="airport-transfers.html">Airport transfers</a></li>
-        <li><a href="private-transfers.html">Private transfers</a></li>
-        <li><a href="tours-safaris.html">Tours &amp; safaris</a></li>
-        <li><a href="activities.html">Activities</a></li>
+        <li><a href="airport-transfers">Airport transfers</a></li>
+        <li><a href="private-transfers">Private transfers</a></li>
+        <li><a href="tours-safaris">Tours &amp; safaris</a></li>
+        <li><a href="activities">Activities</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h2>Company</h2>
       <ul>
-        <li><a href="about.html">About us</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="terms.html">Terms &amp; conditions</a></li>
-        <li><a href="terms.html#credits">Photo credits</a></li>
+        <li><a href="about">About us</a></li>
+        <li><a href="contact">Contact</a></li>
+        <li><a href="terms">Terms &amp; conditions</a></li>
+        <li><a href="terms#credits">Photo credits</a></li>
       </ul>
     </div>
     <div class="footer-col">
@@ -342,6 +346,6 @@ function applyBlocks(html, page) {
 
 module.exports = {
   ROOT, PAGES, BRAND, ORIGIN, TOUR_PACKAGES, TRANSFER_DATA, SITE_CONFIG,
-  tourPackages, tourHref, esc, routeHtml, icon, pageUrl, ogName,
+  tourPackages, tourHref, pageHref, esc, routeHtml, icon, pageUrl, ogName,
   renderHead, renderHeader, renderFooter, renderScripts, applyBlocks, registerBlock,
 };

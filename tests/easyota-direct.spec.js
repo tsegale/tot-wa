@@ -216,7 +216,7 @@ test.describe('online transfer search', () => {
       await expect(handoff).toBeVisible();
       const wa = decodeURIComponent(await handoff.locator('[data-handoff="whatsapp"]').getAttribute('href'));
       expect(wa).toContain('Service: Airport transfer. From: Hosea Kutako Intl. (HKIA). To: Windhoek West.');
-      expect(await handoff.locator('[data-handoff="inquiry"]').getAttribute('href')).toMatch(/^contact\.html\?service=airport-transfer&route=/);
+      expect(await handoff.locator('[data-handoff="inquiry"]').getAttribute('href')).toMatch(/^contact\?service=airport-transfer&route=/);
       expect(page.url()).toMatch(/^http:\/\/localhost:\d+\/index\.html$/);
       expect(log.creates).toHaveLength(create ? 1 : 0);
       expect(warnings).toHaveLength(1);

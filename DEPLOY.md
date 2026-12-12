@@ -37,7 +37,7 @@ any static host, and run `server.js` (as in (a)) on e.g. `api.tot-wa.com`. Then:
 
 1. In `assets/js/site-config.js`, set `contactEndpoint` to
    `'https://api.tot-wa.com/api/contact'`, and set the `action` of `#contactForm` in
-   `contact.html` to the same URL (used when JavaScript is off).
+   `/contact` to the same URL (used when JavaScript is off).
 2. On the API server, set `CORS_ORIGINS=https://tot-wa.com,https://www.tot-wa.com`
    and `SITE_ORIGIN=https://tot-wa.com`. Only those two origins may call the API;
    no-JS form posts are redirected back to `SITE_ORIGIN`.
@@ -53,6 +53,11 @@ Static site (both options):
 
 Option (a) also needs `server.js`, `package.json` and `package-lock.json` in the same
 folder.
+
+Pages are linked without the extension (`about`, `contact`, `./` for home). server.js
+serves those paths and answers the old `*.html` addresses with a 301 to the clean one,
+so existing bookmarks and search results keep working. GitHub Pages resolves the clean
+paths on its own.
 
 Never upload: `.env`, `node_modules/`, `tests/`, `test-results/`, `scripts/`,
 `templates/`, `vendor-src/`, `resources/`, the `.otf` font sources, or any `*.md` file.
@@ -77,7 +82,7 @@ and the contact form answers with an error asking guests to email info@tot-wa.co
 
 **Built in, nothing to set.** `POST /api/contact` allows 5 posts per IP per 15 minutes;
 the 6th gets "Too many messages. Please try again later, or email info@tot-wa.com."
-(429 for JavaScript clients, the same note on `contact.html` without JavaScript). The
+(429 for JavaScript clients, the same note on `/contact` without JavaScript). The
 server trusts exactly one proxy hop (`trust proxy` 1) to read the visitor's IP from
 `X-Forwarded-For`, which matches cPanel's Apache / Passenger. If you put another proxy
 or CDN (e.g. Cloudflare) in front, raise that number in `server.js`, or every visitor
@@ -114,7 +119,7 @@ On `https://tot-wa.com`, in a private window:
 - [ ] Contact form: send a test inquiry. It arrives at `CONTACT_TO_EMAIL` with the
       trip details, and the confirmation email arrives at the sender.
 - [ ] Contact form with JavaScript off: it posts and lands back on
-      `contact.html` with the "Message sent" note.
+      `/contact` with the "Message sent" note.
 - [ ] Every "Check availability" button opens "How would you like to continue?",
       and both its WhatsApp and inquiry links carry the details:
   - [ ] home: Transfer tab and Tour & safari tab

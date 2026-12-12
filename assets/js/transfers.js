@@ -54,7 +54,7 @@
 
   const fareText = (input) => {
     const airport = airportFor(input);
-    const link = '<a href="terms.html#definitions">What counts as Windhoek?</a>';
+    const link = '<a href="terms#definitions">What counts as Windhoek?</a>';
     if (!airport) return '';
     const value = input.value.trim();
     if (!value) return link;

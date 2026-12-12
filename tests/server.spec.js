@@ -41,12 +41,41 @@ test('a limited no-JS post redirects to the contact page note', async ({ request
   for (let i = 0; i < 5; i += 1) {
     const response = await post();
     expect(response.status()).toBe(303);
-    expect(response.headers().location).toBe('/contact.html?error=1#inquiry');
+    expect(response.headers().location).toBe('/contact?error=1#inquiry');
   }
   const limited = await post();
   expect(limited.status()).toBe(303);
-  expect(limited.headers().location).toBe('/contact.html?limited=1#inquiry');
+  expect(limited.headers().location).toBe('/contact?limited=1#inquiry');
 
-  await page.goto('/contact.html?limited=1#inquiry', { waitUntil: 'domcontentloaded' });
+  await page.goto('/contact?limited=1#inquiry', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#formNote')).toHaveText(LIMIT_ERROR);
+});
+
+test('pages are served at clean URLs', async ({ request }) => {
+  for (const url of ['/', '/about', '/contact', '/tour-5-day-northbound']) {
+    const response = await request.get(`${SERVER}${url}`, { maxRedirects: 0 });
+    expect(response.status(), url).toBe(200);
+    expect(response.headers()['content-type'], url).toContain('text/html');
+  }
+});
+
+test('old .html URLs redirect permanently to the clean ones', async ({ request }) => {
+  const cases = {
+    '/about.html': '/about',
+    '/contact.html?service=custom-tour': '/contact?service=custom-tour',
+    '/index.html': '/',
+    '/index': '/',
+  };
+  for (const [from, to] of Object.entries(cases)) {
+    const response = await request.get(`${SERVER}${from}`, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(301);
+    expect(response.headers().location, from).toBe(to);
+  }
+});
+
+test('unknown pages and private files stay 404', async ({ request }) => {
+  for (const url of ['/nope', '/nope.html', '/server.js', '/package.json', '/server']) {
+    const response = await request.get(`${SERVER}${url}`, { maxRedirects: 0 });
+    expect(response.status(), url).toBe(404);
+  }
 });

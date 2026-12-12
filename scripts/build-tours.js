@@ -107,7 +107,7 @@ function registerTourBlocks() {
       '@type': 'TouristTrip',
       name: pkg.name,
       description: page.description,
-      url: `${ORIGIN}/${page.file}`,
+      url: site.pageUrl(page.file),
       image: `${ORIGIN}/${pkg.image.src}`,
       provider: { '@type': 'TravelAgency', name: BRAND, url: `${ORIGIN}/` },
       itinerary: {
@@ -120,7 +120,7 @@ function registerTourBlocks() {
       },
     };
     if (pkg.priceConfirmed && pkg.price != null) {
-      data.offers = { '@type': 'Offer', price: pkg.price, priceCurrency: 'NAD', url: `${ORIGIN}/${page.file}` };
+      data.offers = { '@type': 'Offer', price: pkg.price, priceCurrency: 'NAD', url: site.pageUrl(page.file) };
     }
     return `\n<script type="application/ld+json">\n${JSON.stringify(data, null, 2)}\n</script>\n`;
   });
@@ -268,7 +268,7 @@ function registerTourBlocks() {
     const pkg = page.tour;
     const max = pkg.groupSize || 12;
     return `
-        <form class="tour-form" id="tourForm" data-booking-form="tour" data-service="tour" action="contact.html" novalidate
+        <form class="tour-form" id="tourForm" data-booking-form="tour" data-service="tour" action="contact" novalidate
               data-max-pax="${max}">
           <input type="hidden" data-field="route" data-label="Route" value="${esc(pkg.name)}">
           <div class="field-group">

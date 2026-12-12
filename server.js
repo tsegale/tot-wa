@@ -97,7 +97,7 @@ function validateContactPayload(body) {
 // the query string.
 function reply(req, res, status, payload, outcome) {
   if (req.is('application/x-www-form-urlencoded')) {
-    return res.redirect(303, `${SITE_ORIGIN}/contact.html?${outcome}=1#inquiry`);
+    return res.redirect(303, `${SITE_ORIGIN}/contact?${outcome}=1#inquiry`);
   }
   return res.status(status).json(payload);
 }
@@ -161,14 +161,30 @@ for (const file of ['robots.txt', 'sitemap.xml']) {
   });
 }
 
+// Pages are served at clean URLs: /about serves about.html and / serves
+// index.html. The old .html addresses (and /index) answer with a permanent
+// redirect to the clean one, query string kept, so bookmarks and search
+// results carry over.
 app.get('/{:page}', (req, res, next) => {
-  const requested = req.params.page || 'index.html';
-  const page = requested.endsWith('.html') ? requested : `${requested}.html`;
-  if (!PAGES.has(page)) return next();
-  res.sendFile(path.join(__dirname, page), (err) => {
+  const requested = req.params.page;
+  if (requested === undefined) return sendPage(res, next, 'index.html');
+
+  const legacy = requested.endsWith('.html');
+  const name = legacy ? requested.slice(0, -'.html'.length) : requested;
+  if (!PAGES.has(`${name}.html`)) return next();
+
+  if (legacy || name === 'index') {
+    const query = req.originalUrl.slice(req.path.length);
+    return res.redirect(301, `/${name === 'index' ? '' : name}${query}`);
+  }
+  return sendPage(res, next, `${name}.html`);
+});
+
+function sendPage(res, next, file) {
+  res.sendFile(path.join(__dirname, file), (err) => {
     if (err) next(err);
   });
-});
+}
 
 app.post('/api/contact', contactLimiter, async (req, res) => {
   const body = req.body || {};

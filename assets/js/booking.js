@@ -16,7 +16,7 @@ const BOOKING_CONFIG = {
     productionHosts: ['tot-wa.com', 'www.tot-wa.com'],
   },
   whatsappNumber: '264816008766',
-  contactPage: 'contact.html',
+  contactPage: 'contact',
 };
 
 const BOOKING_SERVICES = {
@@ -257,7 +257,7 @@ const BOOKING_SERVICES = {
         </div>
         <button type="submit" class="btn btn-primary btn-block">Check availability</button>
       </form>
-      <p class="form-aside">One-way private or cross-border trip? <a class="text-link" href="private-transfers.html#book">Plan a private transfer</a></p>
+      <p class="form-aside">One-way private or cross-border trip? <a class="text-link" href="private-transfers#book">Plan a private transfer</a></p>
       <p class="form-aside">Prefer to talk it through? <a class="text-link" href="${talkUrl()}" target="_blank" rel="noopener">Message us on WhatsApp</a></p>
       </div>
       <form class="dialog-form" id="bd-tour" data-booking-form="tour" data-service="auto-tour" novalidate hidden>
