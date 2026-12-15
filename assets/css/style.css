@@ -248,6 +248,11 @@ section{padding:var(--section-pad) max(var(--gutter), calc((100% - var(--max)) /
 .nav-caret{width:14px; height:14px; transition:transform var(--t-micro) var(--ease-out);}
 .nav-cta{min-height:44px; padding:0.6rem 1.1rem;}
 .drawer-head, .drawer-contact{display:none;}
+/* Desktop: the menu sits in the centre of the bar, independent of the logo
+   and Book now widths; the logo stays left and Book now right. */
+@media (min-width:1081px){
+  .nav-list{position:absolute; left:50%; transform:translateX(-50%);}
+}
 
 /* dropdowns (disclosure pattern) */
 .nav-dropdown{position:relative;}
